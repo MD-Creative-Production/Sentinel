@@ -4,6 +4,12 @@ import {
   NotificationPayload,
 } from './interfaces/notification-provider.interface';
 
+export interface NotificationDeliveryResult {
+  provider: string;
+  success: boolean;
+  error?: string;
+}
+
 /**
  * Orchestrates alert dispatching across all registered notification providers.
  * Consumers depend only on this service — they never reference a concrete
@@ -24,22 +30,41 @@ export class NotificationsService {
    * to the remaining providers.
    */
   async sendAlert(payload: NotificationPayload): Promise<void> {
+    await this.sendAlertWithResults(payload);
+  }
+
+  /**
+   * Send the payload to every registered provider and return per-provider
+   * delivery results so callers can react to individual failures (e.g. Slack).
+   * A failing provider never prevents the remaining providers from receiving
+   * the alert.
+   */
+  async sendAlertWithResults(
+    payload: NotificationPayload,
+  ): Promise<NotificationDeliveryResult[]> {
     if (this.providers.length === 0) {
       this.logger.warn('No notification providers configured — alert not sent');
-      return;
+      return [];
     }
 
     const results = await Promise.allSettled(
       this.providers.map(provider => provider.sendAlert(payload)),
     );
 
-    results.forEach((result, index) => {
+    return results.map((result, index) => {
       const name = this.providers[index].providerName;
       if (result.status === 'rejected') {
-        this.logger.error(`Provider "${name}" failed: ${String(result.reason)}`);
+        const message =
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason);
+        this.logger.error(`Provider "${name}" failed: ${message}`);
+        return { provider: name, success: false, error: message };
       }
+      return { provider: name, success: true };
     });
   }
+=======
 
   /**
    * Returns the health status of every registered provider.
