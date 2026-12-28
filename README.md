@@ -9,6 +9,30 @@
 
 ---
 
+## Stellar Watchtower — Full Orbit milestone
+
+The new standalone Watchtower monitors **confirmed Soroban contract events** on Stellar Testnet using the official Stellar RPC. It supplies deterministic, explainable review alerts, the ledger and transaction evidence, and downloadable JSON for a bounded scan window. This milestone does **not** monitor a mempool, predict exploits, or prevent an attack. The existing multi-chain code and roadmap below are separate from what this demo verifies.
+
+### How to run the hackathon demo
+
+Node.js 22+ (24 recommended); no database, API key, wallet, or dependency installation is needed.
+
+```bash
+cd apps/watchtower
+npm test
+npm start
+```
+
+Open http://localhost:3000. Enter a valid **Testnet** contract address, select the ledger window, and scan, or use the explicitly labeled synthetic sample to explore the interface. Live results come from Stellar RPC, not the sample. A real event must match both the documented topic and payload format to become an alert; other events remain visible without classification.
+
+- [Testnet deployment and verification guide](docs/WATCHTOWER_TESTNET.md)
+- [Standalone monitor](apps/watchtower)
+- [Soroban demonstration contract](contracts/watchtower-demo)
+
+The new contract is a controlled event emitter: its volume values are synthetic units, not funds. Live deployment identifiers and actual receipt evidence must be recorded after Testnet deployment; the guide describes how. No contract or transaction ID is claimed here yet.
+
+---
+
 ## Table of Contents
 
 - [Why Sentinel?](#why-sentinel)

@@ -1,0 +1,36 @@
+name: Sentinel Watchtower
+on:
+  push:
+    paths:
+      - 'apps/watchtower/**'
+      - 'contracts/watchtower-demo/**'
+      - '.github/workflows/watchtower.yml'
+  pull_request:
+    paths:
+      - 'apps/watchtower/**'
+      - 'contracts/watchtower-demo/**'
+      - '.github/workflows/watchtower.yml'
+permissions:
+  contents: read
+jobs:
+  event-monitor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/watchtower
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: node --check public/app.js
+  demo-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - run: cargo test --locked --manifest-path contracts/watchtower-demo/Cargo.toml
+      - run: cargo build --locked --release --target wasm32v1-none --manifest-path contracts/watchtower-demo/Cargo.toml

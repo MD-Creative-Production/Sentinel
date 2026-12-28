@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sentinel Watchtower — inspect confirmed Soroban contract events on Stellar Testnet.">
+  <title>Sentinel Watchtower | Stellar Testnet</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><span class="mark" aria-hidden="true">S</span><div>Sentinel <small>Watchtower</small></div></div><div class="network"><span class="dot"></span> Stellar Testnet</div></header>
+  <main class="shell">
+    <section class="intro">
+      <div><p class="eyebrow">Contract observability</p><h1>Know when your contract changes.</h1><p class="sub">Watch confirmed Soroban events, surface security-sensitive activity, and inspect the on-chain evidence.</p></div>
+      <a class="repo" href="https://github.com/MD-Creative-Production/Sentinel" target="_blank" rel="noopener noreferrer">Source code ↗</a>
+    </section>
+    <div class="notice">Read-only monitoring. Topic-based alerts require human review; they do not establish an exploit or predict pending transactions.</div>
+    <section class="panel control-panel">
+      <div class="section-title"><div><h2>Watchlist</h2><p>Enter up to three public Testnet contract IDs, separated by commas.</p></div><button id="demo" class="secondary" hidden>Use deployed demo</button></div>
+      <form id="watch-form">
+        <label for="contracts">Contract addresses</label>
+        <textarea id="contracts" required rows="2" spellcheck="false" autocomplete="off" placeholder="C…"></textarea>
+        <div class="inputs">
+          <div><label for="lookback">Ledger lookback</label><input type="number" min="1" max="2000" id="lookback" value="240" required></div>
+          <div><label for="threshold">Demo volume threshold</label><input type="number" min="1" max="4294967295" id="threshold" value="1000" required></div>
+          <div class="scan-actions"><button id="scan" type="submit" class="primary">Scan Testnet</button><button id="sample" type="button" class="secondary">Explore sample</button></div>
+        </div>
+      </form>
+      <div class="control-foot"><label class="check"><input id="auto" type="checkbox"> Refresh every 15 seconds after each scan</label><p id="status" role="status" aria-live="polite">Ready to scan</p></div>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <section class="metrics" aria-label="Scan metrics">
+      <article><span id="event-label">Confirmed events</span><strong id="event-count">—</strong><small>In displayed window</small></article>
+      <article><span>Review alerts</span><strong id="alert-count">—</strong><small>Matched rules</small></article>
+      <article><span>High priority</span><strong id="high-count">—</strong><small>Review recommended</small></article>
+      <article><span>Ledger coverage</span><strong id="coverage">—</strong><small id="coverage-detail">No scan yet</small></article>
+    </section>
+    <div class="workspace">
+      <section class="panel"><div class="section-title"><div><h2>Security alerts</h2><p>Evidence-backed review signals.</p></div><div><label for="severity" class="sr-only">Filter alert severity</label><select id="severity"><option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option></select></div></div><div id="alerts" class="feed"><p class="empty">Scan a contract to review its activity.</p></div></section>
+      <section class="panel"><div class="section-title"><div><h2>Event stream</h2><p id="event-description">Confirmed events in the displayed ledger window.</p></div><button id="export" class="secondary" disabled>Export evidence</button></div><div id="events" class="feed"><p class="empty">No event data yet.</p></div></section>
+    </div>
+    <section class="panel rules">
+      <div><h2>Active rules</h2><p>Exact topic and supported payload matching. Unknown event types are visible but not classified.</p></div>
+      <div class="rule"><span>STL-ADMIN-CHANGE</span><strong>Administrator changed</strong><small class="pill high">High</small></div>
+      <div class="rule"><span>STL-PAUSE</span><strong>Contract paused</strong><small class="pill high">High</small></div>
+      <div class="rule"><span>STL-RESUME</span><strong>Contract resumed</strong><small class="pill medium">Medium</small></div>
+      <div class="rule"><span>STL-DEMO-VOLUME</span><strong>Demo volume threshold</strong><small class="pill medium">Medium</small></div>
+    </section>
+    <footer>Sentinel Watchtower · Open-source prototype · Recent RPC-retained ledgers only. Not a security audit or guaranteed detection system.</footer>
+  </main>
+</body>
+</html>
