@@ -1,0 +1,101 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "scannedAt": "2026-12-28T13:34:20.823Z",
+  "contracts": ["CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673"],
+  "threshold": 1000,
+  "lookback": 2000,
+  "coverage": {
+    "startLedger": 6486240,
+    "endLedger": 6488239,
+    "requestedStartLedger": 6486240,
+    "complete": true,
+    "paginationComplete": true,
+    "retainedWindowClipped": false,
+    "pages": 1
+  },
+  "events": [
+    {
+      "id": "0027866757133860864-0000000000",
+      "contractId": "CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673",
+      "ledger": 6488235,
+      "closedAt": "2026-12-28T13:33:56Z",
+      "txHash": "e4f105bf909adedcec809fc9d550edce57753de811b627d1d0892b4646a0065e",
+      "topic": "resumed",
+      "topicCount": 1,
+      "topicsXdr": ["AAAADwAAAAdyZXN1bWVkAA=="],
+      "valueXdr": "AAAAAAAAAAA=",
+      "unsignedValue": null,
+      "booleanValue": false,
+      "addressValue": false
+    },
+    {
+      "id": "0027865859485655040-0000000000",
+      "contractId": "CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673",
+      "ledger": 6488026,
+      "closedAt": "2026-12-28T13:16:31Z",
+      "txHash": "e680f8813e57e75ae1abb81409215af8e16d18a88ad82c3dd7cd38532e813b10",
+      "topic": "paused",
+      "topicCount": 1,
+      "topicsXdr": ["AAAADwAAAAZwYXVzZWQAAA=="],
+      "valueXdr": "AAAAAAAAAAE=",
+      "unsignedValue": null,
+      "booleanValue": true,
+      "addressValue": false
+    },
+    {
+      "id": "0027865846600851456-0000000000",
+      "contractId": "CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673",
+      "ledger": 6488023,
+      "closedAt": "2026-12-28T13:16:16Z",
+      "txHash": "1fab8ad2d72b3ca55d4c61e9d215e5ba4f2eefae134557be73ddfee7e9f1f11d",
+      "topic": "demo_volume",
+      "topicCount": 1,
+      "topicsXdr": ["AAAADwAAAAtkZW1vX3ZvbHVtZQA="],
+      "valueXdr": "AAAAAwAABdw=",
+      "unsignedValue": 1500,
+      "booleanValue": null,
+      "addressValue": false
+    },
+    {
+      "id": "0027865833715863552-0000000000",
+      "contractId": "CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673",
+      "ledger": 6488020,
+      "closedAt": "2026-12-28T13:16:01Z",
+      "txHash": "59c4991c2e4e2c660da4d16f61c388006ccd2f35d8c60cd2fd8dc386f50e5dd5",
+      "topic": "demo_volume",
+      "topicCount": 1,
+      "topicsXdr": ["AAAADwAAAAtkZW1vX3ZvbHVtZQA="],
+      "valueXdr": "AAAAAwAAAAo=",
+      "unsignedValue": 10,
+      "booleanValue": null,
+      "addressValue": false
+    }
+  ],
+  "alerts": [
+    {
+      "id": "0027866757133860864-0000000000:STL-RESUME",
+      "eventId": "0027866757133860864-0000000000",
+      "ruleId": "STL-RESUME",
+      "severity": "medium",
+      "title": "Contract resumed",
+      "reason": "Confirm the operator approved resuming normal operations."
+    },
+    {
+      "id": "0027865859485655040-0000000000:STL-PAUSE",
+      "eventId": "0027865859485655040-0000000000",
+      "ruleId": "STL-PAUSE",
+      "severity": "high",
+      "title": "Contract paused",
+      "reason": "Review the incident or maintenance decision and assess service availability."
+    },
+    {
+      "id": "0027865846600851456-0000000000:STL-DEMO-VOLUME",
+      "eventId": "0027865846600851456-0000000000",
+      "ruleId": "STL-DEMO-VOLUME",
+      "severity": "medium",
+      "title": "Demo volume threshold exceeded",
+      "reason": "Observed 1500 demo units; configured threshold 1000. No real payment is implied."
+    }
+  ]
+}
