@@ -1,275 +1,368 @@
-# Sentinel: The Smart Contract "Watchdog"
+# Sentinel — Smart Contract Watchtower
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-[![Ecosystem: Stellar/EVM](https://img.shields.io/badge/Ecosystem-Stellar%20%7C%20EVM-purple.svg)](https://stellar.org)
-[![Security: Real--Time](https://img.shields.io/badge/Security-Real--Time%20Monitoring-orange.svg)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Watchtower CI](https://github.com/MD-Creative-Production/Sentinel/actions/workflows/watchtower.yml/badge.svg?branch=main)](https://github.com/MD-Creative-Production/Sentinel/actions/workflows/watchtower.yml)
+[![Network: Stellar Testnet](https://img.shields.io/badge/Network-Stellar%20Testnet-7C3AED.svg)](https://stellar.org)
+[![Live Demo](https://img.shields.io/badge/Demo-Live-16A34A.svg)](https://sentinel-ten-ebon.vercel.app/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-**Sentinel** is an open-source, lightweight mempool monitoring bot designed to provide an "Early Warning System" for smart contract protocols. By detecting suspicious activities before they are finalized on-chain, Sentinel gives developers and stakeholders the critical seconds needed to react to potential threats.
+**Know when your contract changes.**
 
----
+Sentinel is an open-source smart contract security observability project for developers, protocol operators, maintainers and ecosystem teams. Its **Stellar Watchtower** monitors confirmed Soroban contract events, identifies security-sensitive activity using deterministic rules, and presents transaction-level evidence for human review.
 
-## Stellar Watchtower — Full Orbit milestone
+Built as an independently runnable milestone for **Stellar Hacks: Full Orbit**, Watchtower is deployed on Stellar Testnet and has a public, interactive dashboard. It provides a concrete foundation for Sentinel's broader multi-chain monitoring vision.
 
-The new standalone Watchtower monitors **confirmed Soroban contract events** on Stellar Testnet using the official Stellar RPC. It supplies deterministic, explainable review alerts, the ledger and transaction evidence, and downloadable JSON for a bounded scan window. This milestone does **not** monitor a mempool, predict exploits, or prevent an attack. The existing multi-chain code and roadmap below are separate from what this demo verifies.
+**[Launch the live dashboard](https://sentinel-ten-ebon.vercel.app/) · [Inspect the deployed contract](https://lab.stellar.org/r/testnet/contract/CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673) · [View recorded Testnet evidence](./docs/evidence/testnet-watchtower-2026-12-28.json)**
 
-### How to run the hackathon demo
+## Full Orbit submission at a glance
 
-Node.js 22+ (24 recommended); no database, API key, wallet, or dependency installation is needed.
+| Resource               | Details                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Live application       | [sentinel-ten-ebon.vercel.app](https://sentinel-ten-ebon.vercel.app/)                                                         |
+| Source code            | [MD-Creative-Production/Sentinel](https://github.com/MD-Creative-Production/Sentinel)                                         |
+| Network                | Stellar Testnet (Soroban)                                                                                                     |
+| Deployed contract      | [Stellar Lab](https://lab.stellar.org/r/testnet/contract/CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673)            |
+| Deployment transaction | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/d31f4c3fa4d697a6e6d6e31ccdcbb3166410d3b2280be40bf7b047e6700208b6) |
+| Recorded live scan     | [28 December 2026 — 4 events, 3 review alerts](./docs/evidence/testnet-watchtower-2026-12-28.json)                            |
+| Reproduction guide     | [Testnet deployment and verification](./docs/WATCHTOWER_TESTNET.md)                                                           |
+| License                | [MIT](./LICENSE)                                                                                                              |
 
-```bash
-cd apps/watchtower
-npm test
-npm start
+**Testnet contract ID:**
+
+```text
+CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673
 ```
 
-Open http://localhost:3000. Enter a valid **Testnet** contract address, select the ledger window, and scan, or use the explicitly labeled synthetic sample to explore the interface. Live results come from Stellar RPC, not the sample. A real event must match both the documented topic and payload format to become an alert; other events remain visible without classification.
+> Scope: Watchtower monitors confirmed events, not pending transactions. It is a read-only review tool, not an exploit predictor, automated incident response system, security audit or guarantee of contract safety. The demonstration contract does not hold or transfer funds.
 
-- [Testnet deployment and verification guide](docs/WATCHTOWER_TESTNET.md)
-- [Standalone monitor](apps/watchtower)
-- [Soroban demonstration contract](contracts/watchtower-demo)
+## Table of contents
 
-The new contract is a controlled event emitter: its volume values are synthetic units, not funds. Live deployment identifiers and actual receipt evidence must be recorded after Testnet deployment; the guide describes how. No contract or transaction ID is claimed here yet.
-
----
-
-## Table of Contents
-
-- [Why Sentinel?](#why-sentinel)
-- [Key Features](#key-features)
-- [Architecture Overview](#architecture-overview)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Environment Variables](#environment-variables)
-  - [Running the Project](#running-the-project)
-- [Project Structure](#project-structure)
-- [Usage](#usage)
+- [The problem](#the-problem)
+- [How it works](#how-it-works)
+- [Key features](#key-features)
+- [Detection rules](#detection-rules)
+- [On-chain verification](#on-chain-verification)
+- [How to run](#how-to-run)
+- [Architecture and technology](#architecture-and-technology)
+- [Testing and quality](#testing-and-quality)
+- [Project structure](#project-structure)
+- [Existing Sentinel platform](#existing-sentinel-platform)
+- [Current limitations](#current-limitations)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [Security](#security)
 - [License](#license)
 
----
+## The problem
 
-## Why Sentinel?
+Smart contract teams need to understand when important administrative or operational changes take place on-chain. A contract may be paused, resumed, or assigned a new administrator, but manually inspecting individual transactions makes it difficult to maintain an actionable view of that activity.
 
-Most security incidents are only discovered **after** the hack is finalized on-chain, at which point the funds are usually gone.
+Raw blockchain events also require decoding and context. Smaller teams may not have the resources to build and maintain a dedicated monitoring pipeline.
 
-| Problem                 | How Sentinel Solves It                                            |
-| ----------------------- | ----------------------------------------------------------------- |
-| **The Monitoring Gap**  | Enterprise-grade monitoring accessible to every team size.        |
-| **The "Finality" Trap** | Mempool-level detection catches threats _before_ confirmation.    |
-| **Mempool Blindness**   | Real-time visibility into pending transactions signaling attacks. |
+Sentinel Watchtower addresses this gap by turning confirmed Soroban events into understandable review signals with supporting on-chain evidence.
 
----
+| Challenge                             | Watchtower approach                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Fragmented contract activity          | A dashboard and CLI for inspecting a bounded window of confirmed events                      |
+| Difficult-to-interpret event data     | Typed XDR decoding and explicit, explainable rules                                           |
+| Limited evidence for incident review  | Event IDs, ledger numbers, transaction hashes, explorer links and JSON export                |
+| Risk of misleading monitoring results | Visible scan coverage, clear rule matches and explicit separation of live and synthetic data |
 
-## Key Features
+## How it works
 
-- **🕵️ Mempool Signature Scanning** — Detects unconfirmed transactions matching malicious patterns (e.g., `renounceOwnership`, `drainLiquidity`).
-- **⚡ Instant Multi-Channel Alerts** — Real-time notifications to Discord, Telegram, or PagerDuty within milliseconds of detection.
-- **🌌 Hybrid Ecosystem Support** — Native monitoring for both **Stellar (Soroban)** and **EVM-compatible** networks.
-- **🛡️ "Circuit Breaker" Hooks** — Programmatic webhooks that can trigger an "Emergency Pause" on contracts when critical threats are detected.
-- **📊 Observability & Tracing** — Built-in OpenTelemetry support for distributed tracing and monitoring across all services.
-- **📜 Audit Logging** — Full audit trail of all alerts, actions, and system events.
+1. Enter one to three Stellar Testnet contract IDs and choose a ledger lookback and demo volume threshold.
+2. Watchtower queries the Stellar RPC using `getHealth` to determine the available ledger range and `getEvents` to retrieve confirmed contract events.
+3. The scanner validates and deduplicates events, decodes supported XDR values and tracks pagination and ledger coverage.
+4. Deterministic rules generate review alerts when a supported event topic and its typed payload match.
+5. The dashboard displays the event stream, alert severity, evidence and coverage. Operators can inspect transaction links and export live scan results as JSON.
 
----
+The demo contract emits controlled administrative and operational events to exercise this pipeline against real Stellar Testnet transactions.
 
-## Architecture Overview
+## Key features
 
-Sentinel is built as a **NestJS monorepo** with a modular architecture:
+- **Live Soroban event monitoring:** Scan confirmed activity for up to three public Testnet contracts without connecting a wallet.
+- **Explainable alert rules:** Identify supported administrator changes, pause/resume events and demo volume threshold matches.
+- **Evidence-backed alerts:** Inspect event IDs, transaction hashes, ledger numbers, timestamps, raw XDR and decoded values.
+- **Coverage-aware scans:** Display whether a requested ledger window was fully scanned, clipped by RPC retention or truncated by pagination limits.
+- **Automatic refresh:** Optionally repeat a scan 15 seconds after the previous scan completes; this is browser-driven polling, not a persistent background monitoring service.
+- **Evidence export and CLI:** Download live reports as JSON or consume the same scanning pipeline from the terminal.
+- **Clearly labeled sample mode:** Explore the interface with synthetic data without confusing it with on-chain evidence.
+- **Simple integration:** The standalone monitor uses Node.js built-in modules and requires no database, third-party packages, API key or private key.
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                      Sentinel Core                           │
-│                                                              │
-│  ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐  │
-│  │   Mempool    │  │   Threat     │  │   Notification     │  │
-│  │   Listener   │──▶   Engine     │──▶   Dispatcher       │  │
-│  └─────────────┘  └──────────────┘  └────────────────────┘  │
-│        │                │                     │              │
-│        ▼                ▼                     ▼              │
-│  ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐  │
-│  │  Blockchain  │  │   Danger     │  │  Discord / Telegram │  │
-│  │  RPC Nodes   │  │  Signatures  │  │  / Webhooks        │  │
-│  └─────────────┘  └──────────────┘  └────────────────────┘  │
-│                                                              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │                  PostgreSQL Database                  │   │
-│  │   Users │ Watchlists │ Alerts │ Audit Logs │ Rules   │   │
-│  └──────────────────────────────────────────────────────┘   │
-│                                                              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │              OpenTelemetry Observability               │   │
-│  │         Tracing │ Metrics │ Health Checks              │   │
-│  └──────────────────────────────────────────────────────┘   │
-└──────────────────────────────────────────────────────────────┘
-```
+## Detection rules
 
-**Key components:**
+Alerts require an exact supported event topic and the corresponding XDR payload type.
 
-- **apps/bot/** — Core mempool monitoring service that connects to blockchain RPCs and scans pending transactions.
-- **apps/dashboard/** — React-based frontend for managing alert rules and viewing alert history.
-- **libs/notify/** — Notification providers (Discord, Telegram, Webhooks) for dispatching alerts.
-- **libs/scanners/** — Danger signature detection logic and threat rule engine.
-- **observability/** — OpenTelemetry configuration for distributed tracing and metrics.
-- **database/** — NestJS database module (TypeORM + PostgreSQL).
-- **prisma/** — Prisma schema for database migrations and type-safe queries.
+| Rule ID            | Event topic     | Matching payload                                             | Priority |
+| ------------------ | --------------- | ------------------------------------------------------------ | -------- |
+| `STL-ADMIN-CHANGE` | `admin_changed` | Account or contract address                                  | High     |
+| `STL-PAUSE`        | `paused`        | Boolean `true`                                               | High     |
+| `STL-RESUME`       | `resumed`       | Boolean `false`                                              | Medium   |
+| `STL-DEMO-VOLUME`  | `demo_volume`   | Unsigned 32-bit integer at or above the configured threshold | Medium   |
 
----
+Unrecognized event types remain visible in the event stream without classification.
 
-## Getting Started
+These rules are review signals, not proof of malicious behavior. A legitimate maintenance operation may trigger an alert, and other contracts may emit events with different semantics or formats.
 
-### Prerequisites
+## On-chain verification
 
-- **Node.js** v20 or later
-- **npm** (or pnpm/yarn)
-- **PostgreSQL** 15+
-- **Git**
+The demonstration contract was built in Rust with the Soroban SDK and deployed to Stellar Testnet. It implements administrative state changes and controlled volume event generation, with authorization checks. It has no token custody or payment functionality.
 
-### Installation
+### Recorded Testnet results
 
-1. **Clone the repository:**
+The following is a real, reproducible evidence trail from the scan recorded on **28 December 2026 at 13:34:20 UTC**.
 
-   ```bash
-   git clone https://github.com/sentinel-security-productions/Sentinel.git
-   cd Sentinel
+| Observed event      |  Ledger | Result                     | Transaction                                                                                                                     |
+| ------------------- | ------: | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `demo_volume(10)`   | 6488020 | Observed; no alert         | [View transaction](https://stellar.expert/explorer/testnet/tx/59c4991c2e4e2c660da4d16f61c388006ccd2f35d8c60cd2fd8dc386f50e5dd5) |
+| `demo_volume(1500)` | 6488023 | Medium — threshold matched | [View transaction](https://stellar.expert/explorer/testnet/tx/1fab8ad2d72b3ca55d4c61e9d215e5ba4f2eefae134557be73ddfee7e9f1f11d) |
+| `paused(true)`      | 6488026 | High — contract paused     | [View transaction](https://stellar.expert/explorer/testnet/tx/e680f8813e57e75ae1abb81409215af8e16d18a88ad82c3dd7cd38532e813b10) |
+| `resumed(false)`    | 6488235 | Medium — contract resumed  | [View transaction](https://stellar.expert/explorer/testnet/tx/e4f105bf909adedcec809fc9d550edce57753de811b627d1d0892b4646a0065e) |
+
+**Recorded scan summary:**
+
+- 4 confirmed events
+- 3 rule-based review alerts: 1 high and 2 medium
+- Demo volume threshold: 1,000 synthetic units
+- Ledger lookback: 2,000
+- Ledger window: 6486240–6488239
+- Complete coverage of the requested window, with no retention clipping and one fetched page
+
+The full scan result, including transaction hashes, event identifiers, XDR and rule explanations, is available in [the committed JSON evidence](./docs/evidence/testnet-watchtower-2026-12-28.json).
+
+The administrator-change rule is implemented and tested, but was not exercised in this particular live event sequence. All volume values shown above are synthetic demonstration units emitted in real on-chain transactions, not actual transfers or payments.
+
+**Historical evidence versus live results:** Stellar RPC retains a limited event history, and Testnet may reset. A future live scan may return fewer or no historical events. The committed report records what Watchtower retrieved on the stated date. To generate fresh events, deploy your own Testnet demo contract using the [verification guide](./docs/WATCHTOWER_TESTNET.md).
+
+## How to run
+
+### Option 1 — Public demo (recommended for judges)
+
+1. Open [Sentinel Watchtower](https://sentinel-ten-ebon.vercel.app/).
+2. Paste the deployed contract ID into the watchlist:
+
+   ```text
+   CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673
    ```
 
-2. **Install dependencies:**
+3. Set **Ledger lookback** to `2000` and **Demo volume threshold** to `1000`.
+4. Select **Scan Testnet** to retrieve available confirmed events.
+5. Review the coverage indicator, alert reasons and transaction links, or export the live report.
 
-   ```bash
-   npm install
-   ```
+If the original demonstration events are no longer available, use the committed evidence above to inspect the historical scan. **Explore sample** is a separate, explicitly synthetic interface demonstration.
 
-3. **Set up the database:**
+### Option 2 — Run locally
 
-   ```bash
-   # Create a PostgreSQL database
-   createdb sentinel
-
-   # Run Prisma migrations
-   npx prisma migrate dev
-   ```
-
-### Environment Variables
-
-Create a `.env` file in the project root:
+**Prerequisites:** Git, Node.js 22 or later (Node.js 24 recommended), npm, and internet access to the Stellar Testnet RPC for live scanning.
 
 ```bash
-cp .env.example .env
-```
-
-Configure the following variables:
-
-| Variable              | Description                  | Example                                          |
-| --------------------- | ---------------------------- | ------------------------------------------------ |
-| `DATABASE_URL`        | PostgreSQL connection string | `postgresql://user:pass@localhost:5432/sentinel` |
-| `DATABASE_HOST`       | Database host                | `localhost`                                      |
-| `DATABASE_PORT`       | Database port                | `5432`                                           |
-| `DATABASE_USER`       | Database username            | `sentinel`                                       |
-| `DATABASE_PASSWORD`   | Database password            | `your_password`                                  |
-| `DATABASE_NAME`       | Database name                | `sentinel`                                       |
-| `DISCORD_WEBHOOK_URL` | Discord webhook for alerts   | `https://discord.com/api/webhooks/...`           |
-| `OTEL_ENABLED`        | Enable OpenTelemetry tracing | `true`                                           |
-| `OTEL_EXPORTER_URL`   | OTLP collector endpoint      | `http://localhost:4318`                          |
-| `OTEL_SERVICE_NAME`   | Service name for traces      | `sentinel`                                       |
-
-### Running the Project
-
-```bash
-# Development mode
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
+git clone https://github.com/MD-Creative-Production/Sentinel.git
+cd Sentinel/apps/watchtower
 npm start
-
-# Run tests
-npm test
-
-# Run linter
-npm run lint
 ```
 
----
+Open [http://localhost:3000](http://localhost:3000).
 
-## Project Structure
+No package installation, database setup, wallet connection or environment file is required for this standalone application. To run the tests before starting the server:
+
+```bash
+npm test
+```
+
+In GitHub Codespaces, start the app from `apps/watchtower` with:
+
+```bash
+HOST=0.0.0.0 npm start
+```
+
+Forward port 3000 to open the application.
+
+### Option 3 — Command-line monitoring
+
+From `apps/watchtower`:
+
+```bash
+node cli.mjs CB276AGEXOVF3RUCFSFLL4KJER4XGNLQDSIQIYE2AUW7S7T55ULFT673 2000 1000
+```
+
+The arguments are the comma-separated contract IDs, ledger lookback and demo volume threshold. The CLI writes a JSON report to standard output.
+
+- Exit code `0`: complete scan
+- Exit code `2`: partial coverage
+- Exit code `1`: error
+
+### Environment variables and hosting
+
+The monitor runs with defaults and needs no secrets.
+
+| Variable                   | Purpose                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `WATCHTOWER_DEMO_CONTRACT` | Optional public Testnet contract ID that enables the deployed-demo shortcut       |
+| `HOST`                     | Optional local bind address; defaults to `127.0.0.1`; use `0.0.0.0` in Codespaces |
+| `PORT`                     | Optional local HTTP port; defaults to `3000`                                      |
+
+For Vercel, deploy the standalone app from root directory `apps/watchtower`. The included [Vercel configuration](./apps/watchtower/vercel.json) specifies the static output directory and scan function configuration. See the [hosting guide](./docs/WATCHTOWER_TESTNET.md) for the complete setup.
+
+### Build and test the Soroban contract
+
+This is optional for running the dashboard. For contract development, install stable Rust and Stellar CLI (CI uses v28.1.0, meeting the Soroban SDK's minimum CLI requirement).
+
+From the repository root:
+
+```bash
+rustup target add wasm32v1-none
+cd contracts/watchtower-demo
+cargo test --locked
+stellar contract build --locked
+```
+
+The compiled artifact is `target/wasm32v1-none/release/watchtower_demo.wasm`.
+
+Follow the [Testnet deployment and verification guide](./docs/WATCHTOWER_TESTNET.md) to deploy a fresh instance, emit events and independently reproduce a live report using your own Testnet-only identity.
+
+## Architecture and technology
+
+```mermaid
+flowchart TD
+    C["Soroban demo contract / watched contracts"] --> L["Stellar Testnet ledger"]
+    L --> R["Stellar RPC: getHealth + getEvents"]
+    R --> S["Bounded scanner: validation, pagination, deduplication"]
+    S --> D["Typed XDR event decoding"]
+    D --> E["Deterministic review rules"]
+    E --> O["Events, alerts and coverage report"]
+    O --> W["Watchtower dashboard and JSON export"]
+    O --> CLI["Command-line JSON output"]
+```
+
+| Layer                  | Technology                                               |
+| ---------------------- | -------------------------------------------------------- |
+| Smart contract         | Rust, Soroban SDK 29, WebAssembly                        |
+| Blockchain             | Stellar Testnet, Stellar RPC and XDR                     |
+| Event scanner and CLI  | Node.js, JavaScript ES modules                           |
+| Dashboard              | HTML, CSS and JavaScript                                 |
+| HTTP delivery          | Local Node server and Vercel functions                   |
+| Testing and automation | Node.js test runner, Rust contract tests, GitHub Actions |
+
+Watchtower runs independently of the broader Sentinel architecture. Its live RPC reads do not require signed transactions. The separate demo contract's state-changing functions require authorization; Watchtower does not invoke them on behalf of its users.
+
+## Testing and quality
+
+The [Watchtower CI workflow](./.github/workflows/watchtower.yml) runs:
+
+- 16 Node.js scanner and HTTP tests.
+- JavaScript dashboard syntax validation.
+- Rust/Soroban contract tests using the locked dependencies.
+- Soroban WASM compilation using the Stellar CLI.
+
+The monitor tests cover input validation, event decoding, rule matching, RPC scan behavior and error handling. The contract tests cover administrative state and event formats, and rejection of invalid operations. The recorded Testnet scan provides a separate end-to-end demonstration against live blockchain data.
+
+Run the monitor test suite with `npm test` from `apps/watchtower`. Run the contract suite with `cargo test --locked` from `contracts/watchtower-demo`.
+
+## Project structure
 
 ```text
 Sentinel/
 ├── apps/
-│   ├── bot/              # Core mempool monitoring service
-│   └── dashboard/        # React frontend for alert management
-├── libs/
-│   ├── scanners/         # Danger signature detection logic
-│   └── notify/           # Discord, Telegram, Webhook providers
-├── database/             # NestJS database module (TypeORM)
-├── observability/        # OpenTelemetry tracing configuration
-├── prisma/               # Prisma schema and migrations
-├── signatures/           # Blockchain signature definitions
-├── .github/              # GitHub templates and CI/CD workflows
-├── CONTRIBUTING.md       # Contribution guidelines
-├── SECURITY.md           # Security policy
-├── CODE_OF_CONDUCT.md    # Code of conduct
-├── ROADMAP.md            # Project roadmap
-└── LICENSE               # MIT License
+│   ├── watchtower/                # Standalone Full Orbit milestone
+│   │   ├── api/                   # Vercel API functions
+│   │   ├── lib/                   # Scanner, rules and HTTP helpers
+│   │   ├── public/                # Dashboard and browser assets
+│   │   ├── test/                  # Automated Watchtower tests
+│   │   ├── cli.mjs                # JSON monitoring CLI
+│   │   ├── server.mjs             # Local development server
+│   │   ├── package.json
+│   │   └── vercel.json
+│   ├── backend/                   # Existing Sentinel backend
+│   └── dashboard/                 # Existing Next.js dashboard
+├── contracts/
+│   └── watchtower-demo/           # Rust/Soroban controlled event emitter
+├── docs/
+│   ├── evidence/
+│   │   └── testnet-watchtower-2026-12-28.json
+│   └── WATCHTOWER_TESTNET.md        # Deployment and verification guide
+├── .github/workflows/
+│   └── watchtower.yml             # Watchtower CI
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── ROADMAP.md
+├── LICENSE
+└── README.md
 ```
 
----
+The structure above highlights the Full Orbit deliverables and the existing application entry points; it is not an exhaustive repository listing.
 
-## Usage
+## Existing Sentinel platform
 
-### Setting Up Alerts
+Sentinel began as a broader smart contract monitoring and security tooling project. The existing NestJS backend, Next.js dashboard, database-related code, blockchain scanning and notification infrastructure, and observability configuration remain part of that effort.
 
-1. **Configure a Discord webhook** and add it to your `.env`.
-2. **Define watchlist rules** via the dashboard or API.
-3. **Start the bot** — Sentinel will begin monitoring the mempool and dispatch alerts.
+The Full Orbit submission builds on this vision with a standalone, verifiable Stellar integration. The existing EVM/multi-chain implementation and any pending-transaction monitoring, external notification or automated intervention capabilities are **separate from the validated Watchtower milestone**. Their production readiness and coverage are not established by the Testnet demonstration.
 
-### Example Alert
+For contributors working on the broader platform, the root package provides separate build, test, lint, Prisma and Docker scripts. This stack is not required to run the hackathon demo.
 
-When Sentinel detects a suspicious transaction, it sends an alert like:
+### Existing platform development
 
-> 🚨 **Critical Alert: Ownership Transfer Detected**
-> Contract `0x1234...abcd` is attempting to transfer ownership to `0x5678...efgh`.
-> Transaction pending in mempool — action required before confirmation.
+From the repository root, install dependencies and create a local environment file:
 
----
+```bash
+npm ci
+cp .env.example .env
+```
+
+For database-dependent development, configure a local PostgreSQL database and update the database connection values in `.env` before running the appropriate Prisma migrations. Never commit real credentials. See the [environment template](./.env.example) and [root package configuration](./package.json) for all supported settings and scripts.
+
+Available root scripts include:
+
+```bash
+npm run build
+npm run build:dashboard
+npm test
+npm run lint
+```
+
+The existing Next.js dashboard also has its own development script in `apps/dashboard` (port 3001). These legacy development commands are distinct from the standalone Watchtower quick start and were not exercised in the Full Orbit live verification.
+
+## Current limitations
+
+- Live monitoring is limited to Stellar Testnet and confirmed contract events.
+- Each scan covers up to three contracts, 2,000 ledgers and five pages of 100 events. RPC retention, errors, or pagination limits can result in partial coverage.
+- The rule engine supports specific topic/payload shapes. It is not a general-purpose exploit detector or a universal interpreter of Soroban events.
+- Alerts support human review; neither an alert nor the lack of alerts establishes that a contract is compromised or safe.
+- The dashboard has no permanent event database, continuous background indexing, multi-tenant authentication or automated contract intervention.
+- The demo contract emits synthetic volume units and controls its own administrative state. It is not a financial protocol or audited production contract.
+- Synthetic sample data is separate from live data and cannot be exported as live evidence.
 
 ## Roadmap
 
-See [ROADMAP.md](./ROADMAP.md) for the full project roadmap covering:
+The next development priorities are:
 
-- **Phase 1** — Core Mempool Listener & Discord Alerts (In Progress)
-- **Phase 2** — Smart Contract Intelligence & Soroban Support
-- **Phase 3** — Cross-Chain Expansion (Polygon, Base, Arbitrum, Optimism)
-- **Phase 4** — Enterprise Security Features
-- **Phase 5** — Threat Intelligence Network
+- Durable, cursor-based event ingestion and historical search.
+- Configurable, contract-specific rule definitions and event schema adapters.
+- Persistent watchlists, alert history and notification delivery.
+- Broader Soroban contract lifecycle and governance monitoring.
+- Additional network support, stronger operational controls and community threat intelligence.
 
----
+See the [project roadmap](./ROADMAP.md) for Sentinel's broader development direction. These items are future work, not claims about the deployed demo.
 
 ## Contributing
 
-We welcome contributions from the community! Please read our [Contributing Guide](./CONTRIBUTING.md) to get started.
+Sentinel welcomes contributions from developers, security researchers and Stellar ecosystem builders.
 
-- 🐛 **Report bugs** — [Open a bug report](https://github.com/sentinel-security-productions/Sentinel/issues/new?template=bug_report.yml)
-- 💡 **Request features** — [Open a feature request](https://github.com/sentinel-security-productions/Sentinel/issues/new?template=feature_report.yml)
-- 📖 **Improve docs** — [Open a documentation issue](https://github.com/sentinel-security-productions/Sentinel/issues/new?template=documentation.yml)
+- Read the [contribution guidelines](./CONTRIBUTING.md).
+- [Report bugs or propose improvements](https://github.com/MD-Creative-Production/Sentinel/issues).
+- Submit focused pull requests with tests and clear documentation.
 
----
+Contributions that improve event decoding, rule accuracy, scan reliability, evidence verification and reproducibility are particularly welcome.
 
 ## Security
 
-For reporting security vulnerabilities, please see our [Security Policy](./SECURITY.md). **Do not open public issues for security vulnerabilities.**
+Report security vulnerabilities using the process in [SECURITY.md](./SECURITY.md). Please do not disclose potential vulnerabilities in public issues.
 
----
+Use Testnet-only identities for the demonstration. Never commit private keys, seed phrases or deployment credentials. Sentinel is experimental security observability software and does not replace independent contract audits or a protocol's incident response process.
 
 ## License
 
-Sentinel is licensed under the [MIT License](./LICENSE).
+Sentinel is distributed under the [MIT License](./LICENSE).
 
 ---
 
-Built with 🛡️ by the Sentinel team.
+Built by the Sentinel team for an accessible, verifiable smart contract monitoring ecosystem.
