@@ -1,0 +1,58 @@
+name: Sentinel Watchtower
+on:
+  push:
+    paths:
+      - 'apps/watchtower/**'
+      - 'contracts/watchtower-demo/**'
+      - '.github/workflows/watchtower.yml'
+  pull_request:
+    paths:
+      - 'apps/watchtower/**'
+      - 'contracts/watchtower-demo/**'
+      - '.github/workflows/watchtower.yml'
+permissions:
+  contents: read
+jobs:
+  event-monitor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/watchtower
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: node --check public/app.js
+  demo-contract:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      attestations: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+
+      - name: Install Stellar CLI
+        uses: stellar/stellar-cli@v28.1.0
+
+      - name: Verify toolchain
+        run: |
+          rustc --version
+          cargo --version
+          stellar --version
+
+      - name: Run contract tests
+        working-directory: contracts/watchtower-demo
+        run: cargo test --locked
+
+      - name: Build Soroban WASM
+        working-directory: contracts/watchtower-demo
+        run: stellar contract build --locked
